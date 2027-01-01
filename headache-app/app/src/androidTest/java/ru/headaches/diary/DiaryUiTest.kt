@@ -24,6 +24,12 @@ import java.time.LocalDate
 
 @RunWith(AndroidJUnit4::class)
 class DiaryUiTest {
+    private fun capture(ctx: Context, filename: String) {
+        InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+        val bitmap=InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot()
+        ctx.openFileOutput(filename,Context.MODE_PRIVATE).use { bitmap.compress(Bitmap.CompressFormat.PNG,100,it) }
+        bitmap.recycle()
+    }
     @Test fun markRecreateEditCancelDelete() {
         val ctx=ApplicationProvider.getApplicationContext<Context>()
         val store=LocalDiary(ctx)
@@ -34,14 +40,13 @@ class DiaryUiTest {
             val name=date.format(DateTimeFormatter.ofPattern("d MMMM yyyy",Locale("ru","RU")))
             onView(withContentDescription("$name, не отмечено")).perform(click())
             onView(withContentDescription("$name, болела голова")).check(matches(isDisplayed()))
-            val bitmap=InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot()
-            ctx.openFileOutput("calendar-screenshot.png",Context.MODE_PRIVATE).use { bitmap.compress(Bitmap.CompressFormat.PNG,100,it) }
-            bitmap.recycle()
+            capture(ctx,"calendar-screenshot.png")
             onView(withText("1 день")).check(matches(isDisplayed()))
             assertTrue(store.read().containsKey(LocalDate.now()))
             scenario.recreate()
             onView(withText("1 день")).check(matches(isDisplayed()))
             onView(withContentDescription("$name, болела голова")).perform(click())
+            capture(ctx,"details-screenshot.png")
             onView(withHint("Например, после работы")).perform(scrollTo(),replaceText("Тестовая запись"))
             closeSoftKeyboard()
             onView(withText("Сохранить")).perform(scrollTo(),click())

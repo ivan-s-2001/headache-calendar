@@ -6,6 +6,12 @@ on:
   push:
     branches:
       - main
+    paths-ignore:
+      - 'headache-app/**'
+      - '.github/workflows/headache-app.yml'
+      - 'README.md'
+      - 'UPSTREAM-README.md'
+      - '.github/workflows/check.yml'
 
 jobs:
   ktlint:
