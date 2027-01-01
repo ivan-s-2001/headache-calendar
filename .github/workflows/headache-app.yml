@@ -60,17 +60,23 @@ jobs:
           target: google_apis
           disable-animations: true
           script: |
+            adb install -r headache-app/app/build/outputs/apk/debug/app-debug.apk
+            adb install -r headache-app/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
             adb shell wm density 320
             adb shell wm size 640x1280
-            gradle -p headache-app --no-daemon connectedDebugAndroidTest
+            adb shell am instrument -w -r ru.headaches.diary.test/androidx.test.runner.AndroidJUnitRunner | tee dist/test-320.txt
+            grep -q 'OK (3 tests)' dist/test-320.txt
             adb exec-out run-as ru.headaches.diary cat files/calendar-screenshot.png > dist/Calendar-320.png
             adb exec-out run-as ru.headaches.diary cat files/details-screenshot.png > dist/Details-320.png
             adb shell wm size 780x1560
-            gradle -p headache-app --no-daemon connectedDebugAndroidTest
+            adb shell am instrument -w -r ru.headaches.diary.test/androidx.test.runner.AndroidJUnitRunner | tee dist/test-390.txt
+            grep -q 'OK (3 tests)' dist/test-390.txt
             adb exec-out run-as ru.headaches.diary cat files/calendar-screenshot.png > dist/Calendar-390.png
             adb exec-out run-as ru.headaches.diary cat files/details-screenshot.png > dist/Details-390.png
-            test -s dist/Calendar-320.png && test -s dist/Details-320.png && test -s dist/Calendar-390.png && test -s dist/Details-390.png
+            python -c "import pathlib; files=list(pathlib.Path('dist').glob('*.png')); assert len(files)==4, files; assert all(x.read_bytes().startswith(bytes.fromhex('89504e470d0a1a0a')) for x in files), files"
       - uses: actions/upload-artifact@v4
         with:
           name: My-Headaches-Screenshots
-          path: dist/*.png
+          path: |
+            dist/*.png
+            dist/test-*.txt
