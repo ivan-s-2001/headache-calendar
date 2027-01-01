@@ -41,6 +41,7 @@ jobs:
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$APK"
           mkdir -p dist
           cp "$APK" dist/My-Headaches-1.0.0.apk
+          cp LICENSE.md dist/LICENSE.md
           cd dist && sha256sum My-Headaches-1.0.0.apk > SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
@@ -58,7 +59,14 @@ jobs:
           arch: x86_64
           target: google_apis
           disable-animations: true
-          script: gradle -p headache-app --no-daemon connectedDebugAndroidTest
+          script: |
+            gradle -p headache-app --no-daemon connectedDebugAndroidTest
+            adb exec-out run-as ru.headaches.diary cat files/calendar-screenshot.png > dist/Calendar-preview.png
+            test -s dist/Calendar-preview.png
+      - uses: actions/upload-artifact@v4
+        with:
+          name: My-Headaches-Screenshot
+          path: dist/Calendar-preview.png
       - name: Publish preview release
         env:
           GH_TOKEN: ${{ github.token }}
